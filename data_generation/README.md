@@ -1,6 +1,6 @@
 # Synthetic Logic Reasoning Task Generator
 
-This folder contains the **data-generation code** used to produce the synthetic reasoning datasets evaluated in the paper.  Running it locally reproduces every train / test parquet file referenced in the main text and appendix.
+This folder contains the **data-generation code** used to produce the synthetic reasoning datasets evaluated in the paper.
 
 ---
 

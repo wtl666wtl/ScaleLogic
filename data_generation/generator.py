@@ -174,12 +174,14 @@ def generate_logic_graph(
 
                 # link one of the ∀-conclusions to the current node
                 selected_index = random.choice(range(len(edge["conclusions"])))
+                # the link premise keeps the polarity of the ∀-conclusion it links from
+                selected_neg = edge["conclusions"][selected_index]["neg"]
                 link_edge = {
                     "type": "implication",
                     "premises": [{
                         "node":   edge["conclusions"][selected_index]["node"],
                         "person": cur_person,
-                        "neg":    False,
+                        "neg":    selected_neg,
                         "depth":  depth + 1,
                     }],
                     "conclusions": [{
@@ -193,7 +195,7 @@ def generate_logic_graph(
                 key_conclusions.append({
                     "node":   [edge["conclusions"][selected_index]["node"]],
                     "person": [cur_person],
-                    "neg":    [False],
+                    "neg":    [selected_neg],
                 })
 
                 # remaining conclusions either come back into the queue or
@@ -204,14 +206,18 @@ def generate_logic_graph(
                     conclusion = edge["conclusions"][index]
                     if (random.random() < p_sibling_neg
                             or get_implication_edges_count(edges) >= max_edges):
-                        queue.append((conclusion["node"], depth, cur_person, False))
+                        # refute this disjunct: a literal X needs X false,
+                        # a literal ¬X needs X true
+                        queue.append((conclusion["node"], depth, cur_person,
+                                      conclusion["neg"]))
                     else:
                         copy_link_edge = copy.deepcopy(link_edge)
                         copy_link_edge["premises"][0]["node"] = conclusion["node"]
+                        copy_link_edge["premises"][0]["neg"] = conclusion["neg"]
                         edges.append(copy_link_edge)
                         key_conclusions[-1]["node"  ].append(conclusion["node"])
                         key_conclusions[-1]["person"].append(cur_person)
-                        key_conclusions[-1]["neg"   ].append(False)
+                        key_conclusions[-1]["neg"   ].append(conclusion["neg"])
                 continue
             else:
                 forall_nodes.append(node_id)
@@ -382,6 +388,11 @@ def generate_logic_graph(
                             c["node"] = nid
                             c["person"] = cur_person if cur_person != 0 else node_person
                     edges.append(edge)
+                    # the current node is now only one branch of a disjunction
+                    # and is not entailed on its own, so it must not be reused
+                    # as a premise later
+                    if (node_id, node_person, value) in depth_reusable_nodes.get(depth, []):
+                        depth_reusable_nodes[depth].remove((node_id, node_person, value))
 
         edge = {"type": "implication", "premises": premises, "conclusions": conclusions}
         edges.append(edge)
